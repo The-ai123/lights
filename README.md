@@ -5,11 +5,13 @@ Two modes drive the existing transistor-controlled RGB strips:
 - **Rainbow (startup default):** both strips share the original smooth 10-second rainbow.
 - **Music:** strip 1 flashes full red on bass onsets and fades out over 250 ms. Strip 2 stays a smooth rainbow; the level of the strongest frequency band controls its speed. It turns off during a detected rest, pauses its hue, and resumes from that color when sound returns. BPM tracking is deferred.
 
+Both rainbow effects skip red, orange, and yellow: they sweep green → cyan → blue → magenta, then briefly return through blue/cyan to green. The return takes 8% of each cycle, configurable with `RAINBOW_RETURN_FRACTION`. Colors remain continuous at the turnaround and cycle boundary. The music mode's red bass pulses are unchanged.
+
 ## Wiring and mode selection
 
-Edit `config.h` for all GPIO assignments and tuning. Existing RGB pins are unchanged. The microphone's provisional pin is **GP26 / ADC0**. For the MAX4466 module, use Pico **3.3 V**, common **GND**, and analog **OUT** to the configured ADC pin. Confirm GP26 is available before connecting it. Adjust the module's gain so loud music does not clip.
+Edit `config.h` for all GPIO assignments and tuning. Existing RGB pins are unchanged. The microphone is currently configured on **GP27 / ADC1**. For the MAX4466 module, use Pico **3.3 V**, common **GND**, and analog **OUT** to the configured ADC pin. Adjust the module's gain so loud music does not clip.
 
-`TOUCH_PIN` defaults to `-1` (disabled) until the actual wiring is known. Set it to the capacitive sensor's GPIO and set `TOUCH_ACTIVE_HIGH` to match its output. A debounced press advances the mode once; holding it does not repeatedly advance. Connect a USB serial terminal and send these single-character commands to select modes without the sensor:
+`TOUCH_PIN` is currently configured on **GP22**, active high. Set it to `-1` to disable it, or change it and `TOUCH_ACTIVE_HIGH` to match the sensor wiring. A debounced press advances the mode once; holding it does not repeatedly advance. Connect a USB serial terminal and send these single-character commands to select modes without the sensor:
 
 | Command | Action |
 | --- | --- |

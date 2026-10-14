@@ -15,6 +15,7 @@ Updated: 2026-10-14. Source observations and user-confirmed hardware/plans are d
 - The user reports that the current program works and flashes it using the VS Code Raspberry Pi Pico extension.
 - Selected microphone: WWZMDiB MAX4466 electret microphone amplifier module (3-pack product). Plan for analog ADC input; exact vendor board schematic has not been verified.
 - Sensor GPIOs will be provided later. User requests configurable defines in the meantime; do not treat placeholder pin assignments as confirmed wiring.
+- User subsequently edited the configuration: microphone GP27 / ADC1 and capacitive touch GP22, active high. These assignments were preserved when initializing Git.
 - Mode selection and sensor handling existed in an older MicroPython project, with a switch-style mode dispatcher. They need reimplementation in this C project; no missing C sensor implementation is implied.
 - Planned peripheral models and power details remain unconfirmed.
 
@@ -22,6 +23,7 @@ Updated: 2026-10-14. Source observations and user-confirmed hardware/plans are d
 
 - Main strip 1: red, normally off, jumps to full brightness on bass hits and fades back to off. Fade duration and detection sensitivity should be easy to tune.
 - Main strip 2: retain a smooth rainbow; the strength (level) of the strongest frequency band controls rainbow speed. Stronger signal means faster hue cycling. User selected speed rather than brightness; BPM tracking is deferred.
+- User requested skipping yellow and red in rainbow effects. Both modes now sweep green/cyan/blue/magenta, then briefly return through cool hues (8% of a cycle) to maintain continuity while omitting red/orange/yellow. Red bass flashes remain unchanged.
 - Strip 2 must turn off when a musical rest is detected. Initial interpretation: audio stays below a configurable activity threshold for a short configurable hold time. A microphone cannot directly distinguish musical rests from other room sounds; tune the noise floor and threshold on the actual hardware.
 - Implemented separate silence-entry and activity-resume thresholds (hysteresis) to avoid flicker. Preserve hue and pause its progression during a rest, then resume smoothly when audio returns; user approved the described mode before implementation.
 - Addressable strip: volume meter filling from bottom to top, with fixed green, yellow, and red sections in that order.
@@ -50,7 +52,7 @@ Updated: 2026-10-14. Source observations and user-confirmed hardware/plans are d
 - Color levels are clamped to 0..1 and scaled directly to PWM duty cycle. No gamma correction, channel calibration, brightness cap, or polarity inversion is implemented.
 - Original rainbow uses elapsed-time hue progression at 0.1 cycles/second, updating approximately every 10 ms. Both outputs show identical fully saturated colors.
 - Music mode implements the red bass pulse/fade and strongest-band level controlling strip 2 rainbow speed, plus rest hysteresis/hold time and paused hue during rests.
-- Debounced capacitive sensor input cycles modes once per press when `TOUCH_PIN` is configured; defaults to disabled (-1). Motion behavior, networking, and saved settings are not implemented.
+- Debounced capacitive sensor input cycles modes once per press; current `TOUCH_PIN` is GP22, user-configured. Set to -1 to disable it. Motion behavior, networking, and saved settings are not implemented.
 - USB standard I/O is enabled; UART is disabled. Commands: `r` rainbow, `m` music, `n` next, `s` diagnostics. `STARTUP_MODE` can choose music at boot; default is original rainbow.
 
 ## Source map
@@ -81,7 +83,7 @@ Updated: 2026-10-14. Source observations and user-confirmed hardware/plans are d
 
 - CMake compiles C11 and C++17. IntelliSense instead lists C17/C++14; align if editor diagnostics become misleading.
 - Linked libraries include `pico_stdlib`, `hardware_i2c`, `hardware_pio`, `hardware_timer`, `hardware_pwm`, `hardware_adc`, and `hardware_dma`. I2C and PIO remain unused scaffold pending peripherals.
-- `.gitignore` ignores `build`. No Git repository was found at this workspace or its parents by `git status`.
+- `.gitignore` ignores `build`. Git was initialized at the user's request, with an initial commit preserving the music-mode implementation and their GPIO changes, followed by a commit for the rainbow palette update. No remote or push was requested.
 - No applicable AGENTS.md was found during orientation. README and native audio tests were added during implementation.
 - Music-mode firmware built successfully with the configured Pico SDK/toolchain. Native MSVC C11 tests passed for FFT tones/DC/clipping, bass onset/fade, sustained bass rejection, rest/hysteresis, speed response, stale frames, and timer wrap. Firmware has not been flashed or tested on physical hardware.
 - Final ELF size: 42,392 bytes of text and 27,956 bytes of BSS. Performance headroom still needs physical measurement. Configured-touch and music-startup branches also passed cross-compiler syntax checking with temporary compiler defines (no change to default wiring).

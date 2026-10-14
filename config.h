@@ -11,10 +11,10 @@
 #define PWM_WRAP 65535
 
 // MAX4466: VCC = 3.3 V, common GND, OUT = MIC_PIN.
-// GP26 is a provisional assignment. Exposed Pico ADC pins are GP26..GP28.
+// Exposed Pico ADC pins are GP26..GP28.
 #define MIC_PIN 27
 #ifndef TOUCH_PIN
-#define TOUCH_PIN (22)         // Disabled until wiring is confirmed.
+#define TOUCH_PIN (22)         // Set to -1 to disable the touch input.
 #endif
 #define TOUCH_ACTIVE_HIGH 1
 #define TOUCH_DEBOUNCE_MS 40u
@@ -28,6 +28,7 @@
 #endif
 #define LIGHT_UPDATE_MS 10u
 #define RAINBOW_CYCLES_PER_SECOND 0.1f
+#define RAINBOW_RETURN_FRACTION 0.08f // Brief return through cool hues; skip red/yellow.
 
 #define AUDIO_SAMPLE_RATE 16000u
 #define AUDIO_FFT_SIZE 1024u   // Must be a power of two; one frame = 64 ms.

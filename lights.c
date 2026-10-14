@@ -148,6 +148,21 @@ RGB hsv_to_rgb(float h, float s, float v)
     return rgb;
 }
 
+static RGB rainbow_rgb(float phase, float value)
+{
+    // Traverse green -> cyan -> blue -> magenta, then return quickly through
+    // the same cool hues rather than displaying the red/orange/yellow arc.
+    // Both ends meet continuously, including at the phase wrap.
+    float sweep_fraction = 1.0f - RAINBOW_RETURN_FRACTION;
+    float progress = phase < sweep_fraction ? phase / sweep_fraction :
+        (1.0f - phase) / RAINBOW_RETURN_FRACTION;
+    float hue = 1.0f / 3.0f + progress * 0.5f;
+    return hsv_to_rgb(hue, 1.0f, value);
+}
+
+_Static_assert(RAINBOW_RETURN_FRACTION > 0.0f && RAINBOW_RETURN_FRACTION < 1.0f,
+               "Rainbow return fraction must be between zero and one");
+
 
 // -------------------------
 // Main
@@ -241,14 +256,14 @@ int main(void)
             switch (current_mode) {
                 case MODE_RAINBOW: {
                     hue = fmodf(hue + RAINBOW_CYCLES_PER_SECOND * dt, 1.0f);
-                    RGB rgb = hsv_to_rgb(hue, 1.0f, 1.0f);
+                    RGB rgb = rainbow_rgb(hue, 1.0f);
                     setBoth(rgb.r, rgb.g, rgb.b);
                     break;
                 }
                 case MODE_MUSIC: {
                     music_mode_update(&music, dt, now_ms);
                     setRGB(music.red_level, 0.0f, 0.0f);
-                    RGB rgb = hsv_to_rgb(music.hue, 1.0f, music.resting ? 0.0f : 1.0f);
+                    RGB rgb = rainbow_rgb(music.hue, music.resting ? 0.0f : 1.0f);
                     setRGB2(rgb.r, rgb.g, rgb.b);
                     break;
                 }
