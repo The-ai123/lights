@@ -28,6 +28,19 @@ void audio_analysis_init(void)
     }
 }
 
+float audio_measure_rms(const uint16_t *samples)
+{
+    float mean = 0.0f;
+    for (unsigned i = 0; i < AUDIO_FFT_SIZE; ++i) mean += samples[i];
+    mean /= AUDIO_FFT_SIZE;
+    float power = 0.0f;
+    for (unsigned i = 0; i < AUDIO_FFT_SIZE; ++i) {
+        float sample = ((float)samples[i] - mean) / 2048.0f;
+        power += sample * sample;
+    }
+    return sqrtf(power / AUDIO_FFT_SIZE);
+}
+
 static void fft(void)
 {
     for (unsigned i = 1, j = 0; i < AUDIO_FFT_SIZE; ++i) {
@@ -58,6 +71,8 @@ void audio_analyze(const uint16_t *samples, audio_features_t *features)
 {
     // Broad bands: bass, low mids, mids, high mids, treble.
     static const float edges[] = {40.0f, 250.0f, 500.0f, 2000.0f, 4000.0f, 8000.0f};
+    static const float beat_edges[] = {40, 100, 180, 250, 500, 2000, 4000, 8000};
+    float beat_power[AUDIO_BEAT_BANDS] = {0};
     float band_power[5] = {0};
     unsigned band_bins[5] = {0};
     memset(features, 0, sizeof(*features));
@@ -74,13 +89,20 @@ void audio_analyze(const uint16_t *samples, audio_features_t *features)
     }
     features->rms = sqrtf(sum_squares / AUDIO_FFT_SIZE);
     fft();
-    float bass_power = 0.0f, peak_power = 0.0f;
+    float bass_power = 0.0f, peak_power = 0.0f, rest_power = 0.0f;
     // One-sided spectral power, corrected for Hann window energy.
     float power_scale = 2.0f / (AUDIO_FFT_SIZE * window_energy);
     for (unsigned bin = 1; bin < AUDIO_FFT_SIZE / 2; ++bin) {
         float hz = (float)bin * AUDIO_SAMPLE_RATE / AUDIO_FFT_SIZE;
         float power = (real[bin] * real[bin] + imag[bin] * imag[bin]) * power_scale;
         if (hz >= AUDIO_BASS_MIN_HZ && hz < AUDIO_BASS_MAX_HZ) bass_power += power;
+        if (hz >= REST_MIN_HZ && hz < REST_MAX_HZ) rest_power += power;
+        for (unsigned band = 0; band < AUDIO_BEAT_BANDS; ++band) {
+            if (hz >= beat_edges[band] && hz < beat_edges[band + 1]) {
+                beat_power[band] += power;
+                break;
+            }
+        }
         if (hz >= edges[0] && power > peak_power) {
             peak_power = power;
             features->peak_hz = hz;
@@ -94,6 +116,9 @@ void audio_analyze(const uint16_t *samples, audio_features_t *features)
         }
     }
     features->bass_rms = sqrtf(bass_power);
+    features->rest_rms = sqrtf(rest_power);
+    for (unsigned band = 0; band < AUDIO_BEAT_BANDS; ++band)
+        features->beat_rms[band] = sqrtf(beat_power[band]);
     for (unsigned band = 0; band < 5; ++band) {
         float level = band_bins[band] ? sqrtf(band_power[band] / band_bins[band]) : 0.0f;
         if (level > features->strongest_band_level) {

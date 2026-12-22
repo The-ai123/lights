@@ -51,6 +51,12 @@ void audio_input_start(void)
 {
     audio_input_init();
     adc_run(false);
+    // Mode 5 temporarily uses the same ADC for polled analog measurements.
+    // Restore channel, FIFO and rate even when init() has already run.
+    adc_select_input(MIC_PIN - 26);
+    adc_set_round_robin(0);
+    adc_set_clkdiv((float)clock_get_hz(clk_adc) / AUDIO_SAMPLE_RATE - 1.0f);
+    adc_fifo_setup(true, true, 1, false, false);
     adc_fifo_drain();
     pending = false;
     dropped_frames = 0;
